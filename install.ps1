@@ -21,7 +21,7 @@ try {
     }
     if ([IO.File]::Exists($target)) {
         if ((Get-FileHash -LiteralPath $target).Hash -ne (Get-FileHash -LiteralPath $temp).Hash) {
-            # Replace in one step so a concurrent Sync can always open the path.
+            # Keep the previous image as a backup while existing jobs finish.
             $backup = Join-Path $dir ("previous-" + [guid]::NewGuid() + ".exe")
             [IO.File]::Replace($temp, $target, $backup)
         }
