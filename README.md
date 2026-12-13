@@ -6,14 +6,13 @@ A brief console can still appear while clutch.rex reserves the run directory. Fi
 
 ## Installation
 
-This is a source build for Windows ARM64 and AMD64. You need Git, Go 1.22 or newer, PowerShell and a version of clutch.rex with [detached job launcher support](https://github.com/kevinswiber/clutch.rex/issues/30). During development, use the [feat/job-launcher branch](https://github.com/kevinswiber/clutch.rex/tree/feat/job-launcher) of clutch.rex. There are no published binaries.
+This is a source build for Windows ARM64 and AMD64. You need Git, Go 1.22 or newer, PowerShell and a version of clutch.rex with [detached job launcher support](https://github.com/kevinswiber/clutch.rex/pull/35). There are no published binaries.
 
 Add a plugin spec to your Rex configuration, for example in %APPDATA%\rex\plugins\windowless.lua.
 
 ```lua
 return {
   "kevinswiber/windowless.rex",
-  branch = "feat/windowless-launcher", -- remove once merged
   lazy = false,
   opts = {},
 }
