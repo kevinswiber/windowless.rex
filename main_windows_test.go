@@ -2,8 +2,10 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"debug/pe"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -13,6 +15,22 @@ import (
 	"testing"
 	"time"
 )
+
+func TestPluginRevision(t *testing.T) {
+	source, err := os.ReadFile("main_windows.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plugin, err := os.ReadFile("lua/windowless/init.lua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash := sha256.Sum256(source)
+	want := fmt.Sprintf("local revision = \"%x\"", hash[:8])
+	if !bytes.Contains(plugin, []byte(want)) {
+		t.Fatalf("update lua/windowless/init.lua to %s", want)
+	}
+}
 
 func TestChild(t *testing.T) {
 	if os.Getenv("WINDOWLESS_TEST") != "雪 & !" {

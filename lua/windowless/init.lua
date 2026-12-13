@@ -1,5 +1,8 @@
 local M = {}
 
+-- First 16 hex digits of main_windows.go's SHA-256. Checked by go test.
+local revision = "ee8cc1a47bf7a1e5"
+
 local function unavailable(reason)
   if type(rex) == "table" and type(rex.log) == "function" then
     rex.log("warn", "windowless.rex inactive: " .. reason)
@@ -19,10 +22,10 @@ function M.setup()
   if not root:match("^%a:[/\\]") and not root:match("^\\\\") then
     return unavailable("LOCALAPPDATA must be an absolute path")
   end
-  local path = root .. "/rex/windowless/v1/windowless.exe"
-  local file, err = io.open(path, "rb")
+  local path = root .. "/rex/windowless/v1/" .. revision .. "/windowless.exe"
+  local file = io.open(path, "rb")
   if not file then
-    return unavailable(err or ("cannot open " .. path))
+    return unavailable("cannot open " .. path .. ". Run install.ps1 from windowless.rex and reload Rex.")
   end
   file:close()
   clutch.set_job_launcher(path)

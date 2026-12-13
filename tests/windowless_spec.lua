@@ -4,7 +4,8 @@ local plugin = require("windowless")
 local saved = { config = package.config, getenv = os.getenv, open = io.open, clutch = package.loaded.clutch }
 local registered, count = nil, 0
 local function check()
-  local path = "C:/test & 雪/rex/windowless/v1/windowless.exe"
+  local dir = "C:/test & 雪/rex/windowless/v1/"
+  local path
   rawset(os, "getenv", function(key)
     assert(key == "LOCALAPPDATA")
     return "C:/test & 雪"
@@ -24,10 +25,14 @@ local function check()
     end,
   }
   rawset(io, "open", function(name)
-    assert(name == path)
+    -- Only the previous build exists. It must never be selected.
+    assert(name ~= dir .. "windowless.exe")
+    assert(name:sub(1, #dir) == dir and name:sub(#dir + 1):match("^%x+/windowless%.exe$"))
+    path = name
     return nil, "missing"
   end)
-  assert(plugin.setup() == false and count == 0)
+  local active, reason = plugin.setup()
+  assert(active == false and count == 0 and reason:find("install.ps1", 1, true))
   local closed = false
   rawset(io, "open", function(name, mode)
     assert(name == path and mode == "rb")

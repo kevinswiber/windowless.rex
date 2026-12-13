@@ -16,7 +16,7 @@ if not __debug__:
 sys.stdout.reconfigure(encoding="utf-8")
 
 root = Path(__file__).resolve().parents[1]
-clutch = root.with_name("clutch.rex")
+clutch = Path(os.environ.get("CLUTCH_REPO", root.with_name("clutch.rex"))).resolve()
 cli = Path(shutil.which("rex.exe"))
 base = Path(tempfile.mkdtemp(prefix="wl-"))
 print(base, flush=True)
@@ -111,6 +111,17 @@ def sync(label, wrapped, close=False):
     return len(trace.events) - start
 
 
+def install(*flags):
+    build_env = dict(os.environ, LOCALAPPDATA=env["LOCALAPPDATA"],
+                     GOCACHE=sp.check_output(["go", "env", "GOCACHE"], text=True).strip(),
+                     GOFLAGS=" ".join(flags))
+    path = sp.check_output(["pwsh", "-NoProfile", "-File", root / "install.ps1"],
+                           env=build_env, text=True, encoding="utf-8", timeout=180)
+    binary = Path(path.strip())
+    assert binary.is_file() and Path(env["LOCALAPPDATA"]) in binary.parents
+    return binary
+
+
 def interrupted_build():
     (base / "pause").touch()
     result = json.loads(call("do", "clutch_build", "force=true", "--json"))
@@ -118,10 +129,15 @@ def interrupted_build():
     wait(lambda: (base / "building").exists())
     busy = json.loads(call("do", "clutch_sync", "--json"))
     assert not busy["started"] and busy["blocker"] == result["id"]
+    previous = binary.read_bytes()
+    assert install() == binary and binary.read_bytes() != previous
+    assert not (run / "exit").exists()
     interrupt_worker(int((run / "pid").read_text()), server.pid)
     exit_file = run / "exit"
     wait(lambda: exit_file.exists() and exit_file.stat().st_size)
     assert int(exit_file.read_text()) == 43
+    assert install() == binary
+    assert not list(binary.parent.glob("previous-*.exe"))
     (base / "pause").unlink()
     print("busy lock and interrupted worker verified", flush=True)
 
@@ -137,12 +153,7 @@ try:
     sid = call("session", "new", "qa", "--shell=none", "--", "cmd.exe", "/d", "/q")
     sync("install", False)
     assert sync("missing", False) == 2
-    binary = base / "local/rex/windowless/v1/windowless.exe"
-    sp.run(["pwsh", "-NoProfile", "-File", root / "install.ps1"],
-           env=dict(os.environ, LOCALAPPDATA=env["LOCALAPPDATA"],
-                    GOCACHE=sp.check_output(["go", "env", "GOCACHE"], text=True).strip()),
-           check=True, timeout=180)
-    assert binary.is_file()
+    binary = install("-tags=previous")
     call("config", "reload")
     time.sleep(.5)
     assert sync("enabled", True) == 1

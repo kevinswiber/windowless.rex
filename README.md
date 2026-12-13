@@ -26,7 +26,13 @@ Run **Plugins: Sync** once. Then build the executable from the installed checkou
 rex config reload
 ```
 
-If you set a custom root or XDG_DATA_HOME, run `install.ps1` from that checkout instead. The installer builds for your Go target and places the executable in `%LOCALAPPDATA%\rex\windowless\v1\windowless.exe`. Keep this location outside the plugin root. A running launcher can then finish while clutch.rex updates the checkout. The installer leaves an identical build alone and refuses to overwrite a different one. To replace a build of the same version, wait for jobs to finish and move the old file aside first.
+If you set a custom root or XDG_DATA_HOME, run `install.ps1` from that checkout instead. The installer builds for your Go target and prints the installed path under `%LOCALAPPDATA%\rex\windowless\v1\<revision>\`. Keep this location outside the plugin root so a running launcher can finish while clutch.rex updates the checkout.
+
+## Upgrades
+
+After Sync, a change to the Go source requires a new build. If Rex logs **windowless.rex inactive**, rerun the two PowerShell commands above. Until then, jobs use the built-in launcher. The revision directory uses the first 16 hex digits of the SHA-256 of `main_windows.go`. The Lua plugin looks only for the matching revision. A previous installation directly under `v1` also needs this one-time rebuild.
+
+You can rerun the installer while a job is running. It leaves identical builds alone. For a different build of the same source (for example after upgrading Go), it replaces the executable and retries cleanup of locked backups on later installs. Older revisions remain available for rollback. Once their jobs finish, you can remove revisions you no longer need.
 
 Remove the spec and reload to disable the plugin. You can remove the installed executable once all jobs finish. On other operating systems the Lua module does nothing.
 
@@ -46,8 +52,10 @@ rex config check tests/windowless_spec.lua
 python tests/windows.py
 ```
 
-The integration test requires Python 3.9+, PowerShell 7, Git for Windows, Go, Rex on PATH and a sibling clutch.rex checkout with the launcher API. Run it on a quiet Windows desktop. It opens real windows and counts terminal show events across the desktop, so unrelated terminal activity can affect the counts.
+The integration test requires Python 3.9+, PowerShell 7, Git for Windows, Go, Rex on PATH and a sibling clutch.rex checkout with the launcher API. Set `CLUTCH_REPO` to use a different checkout. Run it on a quiet Windows desktop. It opens real windows and counts terminal show events across the desktop, so unrelated terminal activity can affect the counts.
 
-The test starts a detached scratch server on its own named pipe, installs a local Git fixture and compares repeat palette Sync runs with and without the executable. It samples process ancestry, checks the worker PID, closes a running viewer, updates the plugin, tests a busy lock, interrupts a scratch worker and verifies recovery and failed launch reporting. It prints the fixture directory and keeps it on failure.
+The test starts a detached scratch server on its own named pipe, installs a local Git fixture and compares repeat palette Sync runs with and without the executable. It samples process ancestry, checks the worker PID, closes a running viewer, updates the plugin, replaces a running launcher, tests a busy lock, interrupts a scratch worker and verifies recovery and failed launch reporting. It prints the fixture directory and keeps it on failure.
+
+When editing `main_windows.go`, run `go test ./...` on Windows. The revision test prints the updated Lua declaration to put in `lua/windowless/init.lua`. Git keeps the Go source in LF format so the installer and test agree across checkouts.
 
 On Windows 11 ARM64 with Rex 1.0.2-snapshot.3201, a repeat Sync showed two Windows Terminal windows without the executable (110 ms and 2,078 ms) and one with it (93 ms). These are show-to-destroy times from one local run. An update that reloaded the config showed another brief console.
