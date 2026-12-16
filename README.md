@@ -4,6 +4,30 @@ A Windows plugin for [clutch.rex](https://github.com/kevinswiber/clutch.rex) tha
 
 A brief console can still appear while clutch.rex reserves the run directory. First installs and config reloads can open other windows too.
 
+## Use native.rex instead
+
+[native.rex](https://github.com/kevinswiber/native.rex) replaces this plugin. It hides the same console, the brief one while clutch.rex reserves the run directory, and both during automatic installation of missing plugins. It also handles clutch.rex's file and lock work. It needs Go 1.25 or newer and a version of clutch.rex with the `native` option.
+
+To switch:
+
+1. Remove the `kevinswiber/windowless.rex` spec. If you keep both, clutch.rex starts jobs through windowless.rex, not native.rex.
+2. Turn on the helper in your clutch.rex setup.
+
+   ```lua
+   require("clutch").setup({
+     native = true,
+     spec = {
+       { "kevinswiber/native.rex", build = "go run ./cmd/install", lazy = true },
+       -- your plugins
+     },
+   })
+   ```
+
+3. Run **Plugins: Sync**. clutch.rex uses the helper from the next config load on. This first Sync can still show a console.
+4. Once no jobs are running, delete `%LOCALAPPDATA%\rex\windowless`.
+
+If you can't use native.rex, windowless.rex still works as described below.
+
 ## Installation
 
 This is a source build for Windows ARM64 and AMD64. You need Git, Go 1.22 or newer, PowerShell and a version of clutch.rex with [detached job launcher support](https://github.com/kevinswiber/clutch.rex/pull/35). There are no published binaries.
