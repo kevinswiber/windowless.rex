@@ -4,7 +4,13 @@ A Windows plugin for [clutch.rex](https://github.com/kevinswiber/clutch.rex) tha
 
 A brief console can still appear while clutch.rex reserves the run directory. First installs and config reloads can open other windows too.
 
-## Use native.rex instead
+## Rex 1.1 doesn't need this plugin
+
+Since server 1.1.0-preview.1, Rex on Windows opens no console for the programs it starts. Once you run Rex 1.1, remove the `kevinswiber/windowless.rex` spec. When no jobs are running, delete `%LOCALAPPDATA%\rex\windowless`.
+
+The stable release, 1.0.1, still opens consoles. To see which server you have, run `rex server status`.
+
+## Use native.rex on older versions
 
 [native.rex](https://github.com/kevinswiber/native.rex) replaces this plugin. It hides the same console, the brief one while clutch.rex reserves the run directory, and both during automatic installation of missing plugins. It also handles clutch.rex's file and lock work. It needs Go 1.25 or newer and a version of clutch.rex with the `native` option.
 
